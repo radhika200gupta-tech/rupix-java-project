@@ -70,13 +70,13 @@ public class PaymentService {
                 );
             }
 
-            // Check receiver balance overflow
+
             Math.addExact(
                     receiver.getBalancePaise(),
                     amountPaise
             );
 
-            // Create a NEW transaction
+
             Transaction transaction = new Transaction(
                     senderUpi,
                     receiverUpi,
@@ -84,29 +84,29 @@ public class PaymentService {
                     "SUCCESS"
             );
 
-            // Update wallet balances
+
             sender.debit(amountPaise);
             receiver.credit(amountPaise);
 
-            // Add transaction to history
+
             transactions.add(transaction);
 
             try {
 
-                // Save transaction history
+
                 saveTransactionData();
 
-                // Save updated wallet balances
+
                 walletService.saveBalances();
 
             } catch (RuntimeException e) {
 
-                // Roll back in-memory changes
+
                 receiver.debit(amountPaise);
                 sender.credit(amountPaise);
                 transactions.remove(transaction);
 
-                // Try restoring transaction file
+
                 try {
                     saveTransactionData();
                 } catch (RuntimeException restoreError) {
@@ -124,7 +124,7 @@ public class PaymentService {
         }
     }
 
-    // 2. Get transaction history for one UPI ID
+
     public List<Transaction> getTransactionHistory(
             String upiId
     ) {
@@ -158,7 +158,7 @@ public class PaymentService {
         }
     }
 
-    // 3. Get all transactions
+
     public List<Transaction> getAllTransactions() {
 
         synchronized (walletService.getBalanceLock()) {
@@ -166,7 +166,7 @@ public class PaymentService {
         }
     }
 
-    // 4. Save transactions to file
+
     private void saveTransactionData() {
 
         List<String> lines = new ArrayList<>();
@@ -190,7 +190,7 @@ public class PaymentService {
         );
     }
 
-    // 5. Load saved transactions from file
+
     private void loadTransactionData() {
 
         synchronized (walletService.getBalanceLock()) {

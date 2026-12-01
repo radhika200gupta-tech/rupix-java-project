@@ -14,24 +14,24 @@ import java.util.UUID;
 
 public class WalletService {
 
-    // Store users by UPI ID
+
     private final HashMap<String, User> users = new HashMap<>();
 
-    // Store wallets by UPI ID
+
     private final HashMap<String, Wallet> wallets = new HashMap<>();
 
-    // Track registered UPI IDs
+
     private final HashSet<String> registeredUpiIds = new HashSet<>();
 
-    // Shared lock for wallet operations
+
     private final Object balanceLock = new Object();
 
-    // Load saved wallets when service starts
+
     public WalletService() {
         loadWalletData();
     }
 
-    // 1. Register user and create wallet
+
     public User registerUser(String name, String upiId) {
 
         if (name == null || name.trim().isEmpty()) {
@@ -89,14 +89,14 @@ public class WalletService {
         }
     }
 
-    // 2. Find registered user
+
     public User getUser(String upiId) {
         synchronized (balanceLock) {
             return users.get(normalizeUpi(upiId));
         }
     }
 
-    // 3. Find wallet by UPI ID
+
     public Wallet getWallet(String upiId) {
 
         synchronized (balanceLock) {
@@ -115,7 +115,7 @@ public class WalletService {
         }
     }
 
-    // 4. Check wallet balance
+
     public long getBalance(String upiId) {
 
         synchronized (balanceLock) {
@@ -123,7 +123,7 @@ public class WalletService {
         }
     }
 
-    // 5. Add simulated money
+
     public void addMoney(String upiId, long amountPaise) {
 
         if (amountPaise <= 0) {
@@ -147,12 +147,12 @@ public class WalletService {
         }
     }
 
-    // 6. Shared lock for safe transfers
+
     public Object getBalanceLock() {
         return balanceLock;
     }
 
-    // 7. Save wallet balances
+
     public void saveBalances() {
 
         synchronized (balanceLock) {
@@ -160,7 +160,7 @@ public class WalletService {
         }
     }
 
-    // 8. Load saved wallet records
+
     private void loadWalletData() {
 
         synchronized (balanceLock) {
@@ -222,7 +222,7 @@ public class WalletService {
         }
     }
 
-    // 9. Write wallet records to text file
+
     private void saveWalletData() {
 
         List<String> lines = new ArrayList<>();
@@ -248,7 +248,7 @@ public class WalletService {
         );
     }
 
-    // 10. Normalize UPI ID
+
     private String normalizeUpi(String upiId) {
 
         if (upiId == null) {

@@ -1,6 +1,5 @@
 
 package com.rupix.service;
-
 import com.rupix.model.Milestone;
 import com.rupix.model.EscrowProject;
 import com.rupix.escrow.EscrowStatus;

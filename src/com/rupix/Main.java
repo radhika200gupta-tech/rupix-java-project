@@ -20,13 +20,12 @@ public class Main {
 
     public static void main(String[] args) {
 
-        // Initialize file storage
+
         FileStorage.initialize();
 
-        // Create one shared Scanner
+
         Scanner scanner = new Scanner(System.in);
 
-        // Initialize Payment Module
         WalletService walletService = new WalletService();
         PaymentService paymentService =
                 new PaymentService(walletService);
@@ -34,7 +33,7 @@ public class Main {
         PaymentMenu paymentMenu =
                 new PaymentMenu(walletService, paymentService);
 
-        // Initialize Merchant Settlement Module
+
         MerchantService merchantService = new MerchantService();
 
         SettlementService settlementService =
@@ -47,7 +46,7 @@ public class Main {
                         scanner
                 );
 
-        // Initialize Freelancer Escrow Module
+
         EscrowService escrowService =
                 new EscrowService(walletService, paymentService);
 
@@ -57,7 +56,7 @@ public class Main {
         EscrowMenu escrowMenu =
                 new EscrowMenu(escrowService, milestoneService);
 
-        // Main Application Menu
+
         int choice = -1;
 
         while (choice != 4) {

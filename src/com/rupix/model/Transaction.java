@@ -13,7 +13,7 @@ public class Transaction {
     private final String status;
     private final LocalDateTime timestamp;
 
-    // Constructor for NEW transactions
+
     public Transaction(
             String senderUpi,
             String receiverUpi,
@@ -30,7 +30,7 @@ public class Transaction {
         );
     }
 
-    // Constructor for transactions loaded from a file
+
     public Transaction(
             String transactionId,
             String senderUpi,

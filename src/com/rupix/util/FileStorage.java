@@ -14,7 +14,7 @@ public class FileStorage {
     private static final Path DATA_DIRECTORY =
             Path.of("data");
 
-    // Create the data folder if it does not exist
+
     public static void initialize() {
         try {
             Files.createDirectories(DATA_DIRECTORY);
@@ -25,7 +25,7 @@ public class FileStorage {
         }
     }
 
-    // Read all lines from a text file
+
     public static synchronized List<String> readLines(
             String fileName
     ) {
@@ -48,7 +48,7 @@ public class FileStorage {
         }
     }
 
-    // Save all lines, replacing existing content
+
     public static synchronized void writeLines(
             String fileName,
             List<String> lines
@@ -95,7 +95,7 @@ public class FileStorage {
         }
     }
 
-    // Add a new line without deleting previous records
+
     public static synchronized void appendLine(
             String fileName,
             String line
@@ -105,7 +105,7 @@ public class FileStorage {
         writeLines(fileName, lines);
     }
 
-    // Resolve a file inside the data directory
+
     private static Path resolveFile(String fileName) {
 
         if (fileName == null ||
