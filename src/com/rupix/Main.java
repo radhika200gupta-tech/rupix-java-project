@@ -12,17 +12,11 @@ import com.rupix.ui.PaymentMenu;
 import com.rupix.ui.MerchantMenu;
 import com.rupix.ui.EscrowMenu;
 
-import com.rupix.util.FileStorage;
-
 import java.util.Scanner;
 
 public class Main {
 
     public static void main(String[] args) {
-
-
-        FileStorage.initialize();
-
 
         Scanner scanner = new Scanner(System.in);
 
@@ -32,7 +26,6 @@ public class Main {
 
         PaymentMenu paymentMenu =
                 new PaymentMenu(walletService, paymentService);
-
 
         MerchantService merchantService = new MerchantService();
 
@@ -46,7 +39,6 @@ public class Main {
                         scanner
                 );
 
-
         EscrowService escrowService =
                 new EscrowService(walletService, paymentService);
 
@@ -55,7 +47,6 @@ public class Main {
 
         EscrowMenu escrowMenu =
                 new EscrowMenu(escrowService, milestoneService);
-
 
         int choice = -1;
 
@@ -89,21 +80,16 @@ public class Main {
                         break;
 
                     case 4:
-                        System.out.println(
-                                "Thank you for using RUPIX!"
-                        );
+                        System.out.println("Thank you for using RUPIX!");
                         break;
 
                     default:
                         System.out.println(
-                                "Invalid choice. Please try again."
-                        );
+                                "Invalid choice. Please try again.");
                 }
 
             } catch (NumberFormatException e) {
-                System.out.println(
-                        "Please enter a valid number."
-                );
+                System.out.println("Please enter a valid number.");
             }
         }
 
