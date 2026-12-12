@@ -1,19 +1,21 @@
 
 package com.rupix.service;
 
+import com.rupix.database.DatabaseConnection;
 import com.rupix.model.Merchant;
 import com.rupix.model.MerchantPayment;
 import com.rupix.model.Settlement;
-import com.rupix.util.FileStorage;
 import com.rupix.exception.InvalidMerchantException;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 
 public class SettlementService {
-
-    private static final String PAYMENT_FILE = "merchant_payments.txt";
-    private static final String SETTLEMENT_FILE = "settlements.txt";
 
     private static final double MDR_RATE = 0.02;
 
@@ -27,6 +29,7 @@ public class SettlementService {
         loadSettlements();
     }
 
+    // Record a merchant payment in MySQL
     public synchronized MerchantPayment recordPayment(
             int paymentId,
             String merchantId,
@@ -43,8 +46,8 @@ public class SettlementService {
             throw new IllegalArgumentException("Amount must be positive.");
         }
 
-        for (MerchantPayment payment : payments) {
-            if (payment.getPaymentId() == paymentId) {
+        for (MerchantPayment p : payments) {
+            if (p.getPaymentId() == paymentId) {
                 throw new IllegalArgumentException("Duplicate payment ID.");
             }
         }
@@ -53,22 +56,33 @@ public class SettlementService {
                 paymentId, merchantId, customerUpi, amountPaise
         );
 
-        payments.add(payment);
+        String sql = "INSERT INTO merchant_payments " +
+                "(payment_id, merchant_id, customer_upi, amount_paise, payment_time, status) " +
+                "VALUES (?, ?, ?, ?, ?, ?)";
 
-        FileStorage.appendLine(
-                PAYMENT_FILE,
-                payment.getPaymentId() + "|"
-                        + payment.getMerchantId() + "|"
-                        + payment.getCustomerUpi() + "|"
-                        + payment.getAmountPaise() + "|"
-                        + payment.getPaymentTime() + "|"
-                        + payment.getStatus()
-        );
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
 
-        return payment;
+            ps.setInt(1, payment.getPaymentId());
+            ps.setString(2, payment.getMerchantId());
+            ps.setString(3, payment.getCustomerUpi());
+            ps.setLong(4, payment.getAmountPaise());
+            ps.setTimestamp(5, Timestamp.valueOf(payment.getPaymentTime()));
+            ps.setString(6, payment.getStatus());
+
+            ps.executeUpdate();
+
+            payments.add(payment);
+            return payment;
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not record merchant payment.", e);
+        }
     }
 
+    // Calculate Merchant Discount Rate (2%)
     public long calculateMDR(long amountPaise) {
+
         if (amountPaise <= 0) {
             throw new IllegalArgumentException("Invalid amount.");
         }
@@ -76,6 +90,7 @@ public class SettlementService {
         return Math.round(amountPaise * MDR_RATE);
     }
 
+    // Process settlement and update payment status
     public synchronized Settlement processSettlement(int paymentId) {
 
         MerchantPayment payment = null;
@@ -97,105 +112,180 @@ public class SettlementService {
 
         long mdr = calculateMDR(payment.getAmountPaise());
 
-        Settlement settlement = new Settlement(
-                settlements.size() + 1,
-                payment.getMerchantId(),
-                payment.getAmountPaise(),
-                mdr
-        );
+        Connection con = null;
 
-        settlements.add(settlement);
-        payment.setStatus("SETTLEMENT_PENDING");
+        try {
+            con = DatabaseConnection.getConnection();
+            con.setAutoCommit(false);
 
-        saveSettlements();
-        savePayments();
+            // Lock the payment row while processing
+            String checkSql =
+                    "SELECT status FROM merchant_payments " +
+                            "WHERE payment_id = ? FOR UPDATE";
 
-        return settlement;
+            try (PreparedStatement checkPs = con.prepareStatement(checkSql)) {
+                checkPs.setInt(1, paymentId);
+
+                try (ResultSet rs = checkPs.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new IllegalArgumentException("Payment not found.");
+                    }
+
+                    if (!"SUCCESS".equals(rs.getString("status"))) {
+                        throw new IllegalStateException("Payment already processed.");
+                    }
+                }
+            }
+
+            // Generate the next settlement ID
+            int settlementId;
+
+            String idSql =
+                    "SELECT COALESCE(MAX(settlement_id), 0) + 1 AS next_id " +
+                            "FROM settlements";
+
+            try (PreparedStatement idPs = con.prepareStatement(idSql);
+                 ResultSet rs = idPs.executeQuery()) {
+
+                rs.next();
+                settlementId = rs.getInt("next_id");
+            }
+
+            Settlement settlement = new Settlement(
+                    settlementId,
+                    payment.getMerchantId(),
+                    payment.getAmountPaise(),
+                    mdr
+            );
+
+            // Insert settlement
+            String insertSql =
+                    "INSERT INTO settlements " +
+                            "(settlement_id, merchant_id, total_amount_paise, " +
+                            "mdr_paise, net_amount_paise, settlement_time, status) " +
+                            "VALUES (?, ?, ?, ?, ?, ?, ?)";
+
+            try (PreparedStatement insertPs = con.prepareStatement(insertSql)) {
+
+                insertPs.setInt(1, settlement.getSettlementId());
+                insertPs.setString(2, settlement.getMerchantId());
+                insertPs.setLong(3, settlement.getTotalAmountPaise());
+                insertPs.setLong(4, settlement.getMdrPaise());
+                insertPs.setLong(5, settlement.getNetAmountPaise());
+                insertPs.setTimestamp(6,
+                        Timestamp.valueOf(settlement.getSettlementTime()));
+                insertPs.setString(7, settlement.getStatus());
+
+                insertPs.executeUpdate();
+            }
+
+            // Update payment status
+            String updateSql =
+                    "UPDATE merchant_payments " +
+                            "SET status = ? WHERE payment_id = ?";
+
+            try (PreparedStatement updatePs = con.prepareStatement(updateSql)) {
+                updatePs.setString(1, "SETTLEMENT_PENDING");
+                updatePs.setInt(2, paymentId);
+                updatePs.executeUpdate();
+            }
+
+            con.commit();
+
+            // Update in-memory data only after successful commit
+            payment.setStatus("SETTLEMENT_PENDING");
+            settlements.add(settlement);
+
+            return settlement;
+
+        } catch (Exception e) {
+
+            if (con != null) {
+                try {
+                    con.rollback();
+                } catch (SQLException rollbackError) {
+                    e.addSuppressed(rollbackError);
+                }
+            }
+
+            throw new RuntimeException("Could not process settlement.", e);
+
+        } finally {
+
+            if (con != null) {
+                try {
+                    con.setAutoCommit(true);
+                    con.close();
+                } catch (SQLException e) {
+                    System.out.println("Database connection closing error.");
+                }
+            }
+        }
     }
 
+    // Return all settlements
     public synchronized List<Settlement> getAllSettlements() {
         return new ArrayList<>(settlements);
     }
 
+    // Return all merchant payments
     public synchronized List<MerchantPayment> getAllPayments() {
         return new ArrayList<>(payments);
     }
 
-    private void savePayments() {
-        List<String> records = new ArrayList<>();
-
-        for (MerchantPayment p : payments) {
-            records.add(
-                    p.getPaymentId() + "|"
-                            + p.getMerchantId() + "|"
-                            + p.getCustomerUpi() + "|"
-                            + p.getAmountPaise() + "|"
-                            + p.getPaymentTime() + "|"
-                            + p.getStatus()
-            );
-        }
-
-        FileStorage.writeLines(PAYMENT_FILE, records);
-    }
-
-    private void saveSettlements() {
-        List<String> records = new ArrayList<>();
-
-        for (Settlement s : settlements) {
-            records.add(
-                    s.getSettlementId() + "|"
-                            + s.getMerchantId() + "|"
-                            + s.getTotalAmountPaise() + "|"
-                            + s.getMdrPaise() + "|"
-                            + s.getNetAmountPaise() + "|"
-                            + s.getSettlementTime() + "|"
-                            + s.getStatus()
-            );
-        }
-
-        FileStorage.writeLines(SETTLEMENT_FILE, records);
-    }
-
+    // Load merchant payments from MySQL
     private void loadPayments() {
-        for (String record : FileStorage.readLines(PAYMENT_FILE)) {
-            try {
-                String[] d = record.split("\\|", -1);
 
-                if (d.length != 6) continue;
+        String sql = "SELECT payment_id, merchant_id, customer_upi, " +
+                "amount_paise, status FROM merchant_payments";
 
-                MerchantPayment p = new MerchantPayment(
-                        Integer.parseInt(d[0]), d[1], d[2],
-                        Long.parseLong(d[3])
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+
+                MerchantPayment payment = new MerchantPayment(
+                        rs.getInt("payment_id"),
+                        rs.getString("merchant_id"),
+                        rs.getString("customer_upi"),
+                        rs.getLong("amount_paise")
                 );
 
-                p.setStatus(d[5]);
-                payments.add(p);
-
-            } catch (RuntimeException e) {
-                System.out.println("Invalid payment record skipped.");
+                payment.setStatus(rs.getString("status"));
+                payments.add(payment);
             }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not load merchant payments.", e);
         }
     }
 
+    // Load settlements from MySQL
     private void loadSettlements() {
-        for (String record : FileStorage.readLines(SETTLEMENT_FILE)) {
-            try {
-                String[] d = record.split("\\|", -1);
 
-                if (d.length != 7) continue;
+        String sql = "SELECT settlement_id, merchant_id, " +
+                "total_amount_paise, mdr_paise, status FROM settlements";
 
-                Settlement s = new Settlement(
-                        Integer.parseInt(d[0]), d[1],
-                        Long.parseLong(d[2]),
-                        Long.parseLong(d[3])
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+
+                Settlement settlement = new Settlement(
+                        rs.getInt("settlement_id"),
+                        rs.getString("merchant_id"),
+                        rs.getLong("total_amount_paise"),
+                        rs.getLong("mdr_paise")
                 );
 
-                s.setStatus(d[6]);
-                settlements.add(s);
-
-            } catch (RuntimeException e) {
-                System.out.println("Invalid settlement record skipped.");
+                settlement.setStatus(rs.getString("status"));
+                settlements.add(settlement);
             }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not load settlements.", e);
         }
     }
 }

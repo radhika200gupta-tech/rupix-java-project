@@ -12,21 +12,14 @@ import com.rupix.ui.PaymentMenu;
 import com.rupix.ui.MerchantMenu;
 import com.rupix.ui.EscrowMenu;
 
-import com.rupix.util.FileStorage;
-
 import java.util.Scanner;
 
 public class Main {
 
     public static void main(String[] args) {
 
-        // Initialize file storage
-        FileStorage.initialize();
-
-        // Create one shared Scanner
         Scanner scanner = new Scanner(System.in);
 
-        // Initialize Payment Module
         WalletService walletService = new WalletService();
         PaymentService paymentService =
                 new PaymentService(walletService);
@@ -34,7 +27,6 @@ public class Main {
         PaymentMenu paymentMenu =
                 new PaymentMenu(walletService, paymentService);
 
-        // Initialize Merchant Settlement Module
         MerchantService merchantService = new MerchantService();
 
         SettlementService settlementService =
@@ -47,7 +39,6 @@ public class Main {
                         scanner
                 );
 
-        // Initialize Freelancer Escrow Module
         EscrowService escrowService =
                 new EscrowService(walletService, paymentService);
 
@@ -57,7 +48,6 @@ public class Main {
         EscrowMenu escrowMenu =
                 new EscrowMenu(escrowService, milestoneService);
 
-        // Main Application Menu
         int choice = -1;
 
         while (choice != 4) {
@@ -90,21 +80,16 @@ public class Main {
                         break;
 
                     case 4:
-                        System.out.println(
-                                "Thank you for using RUPIX!"
-                        );
+                        System.out.println("Thank you for using RUPIX!");
                         break;
 
                     default:
                         System.out.println(
-                                "Invalid choice. Please try again."
-                        );
+                                "Invalid choice. Please try again.");
                 }
 
             } catch (NumberFormatException e) {
-                System.out.println(
-                        "Please enter a valid number."
-                );
+                System.out.println("Please enter a valid number.");
             }
         }
 

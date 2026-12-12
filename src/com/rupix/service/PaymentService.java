@@ -1,11 +1,17 @@
 
 package com.rupix.service;
 
+import com.rupix.database.DatabaseConnection;
 import com.rupix.exception.InsufficientBalanceException;
 import com.rupix.exception.InvalidAmountException;
 import com.rupix.model.Transaction;
 import com.rupix.model.Wallet;
-import com.rupix.util.FileStorage;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -64,19 +70,19 @@ public class PaymentService {
             Wallet sender = walletService.getWallet(senderUpi);
             Wallet receiver = walletService.getWallet(receiverUpi);
 
-            if (sender.getBalancePaise() < amountPaise) {
-                throw new InsufficientBalanceException(
-                        "Insufficient wallet balance."
-                );
-            }
+            String balanceSQL =
+                    "SELECT upi_id, balance_paise FROM wallets " +
+                            "WHERE upi_id IN (?, ?) ORDER BY upi_id FOR UPDATE";
 
-            // Check receiver balance overflow
-            Math.addExact(
-                    receiver.getBalancePaise(),
-                    amountPaise
-            );
+            String updateSQL =
+                    "UPDATE wallets SET balance_paise = ? WHERE upi_id = ?";
 
-            // Create a NEW transaction
+            String transactionSQL =
+                    "INSERT INTO transactions " +
+                            "(transaction_id, sender_upi, receiver_upi, " +
+                            "amount_paise, status, transaction_time) " +
+                            "VALUES (?, ?, ?, ?, ?, ?)";
+
             Transaction transaction = new Transaction(
                     senderUpi,
                     receiverUpi,
@@ -84,50 +90,128 @@ public class PaymentService {
                     "SUCCESS"
             );
 
-            // Update wallet balances
+            try (Connection connection =
+                         DatabaseConnection.getConnection()) {
+
+                connection.setAutoCommit(false);
+
+                try {
+
+                    long senderBalance = -1;
+                    long receiverBalance = -1;
+
+                    // Lock and read both wallet balances
+                    try (PreparedStatement statement =
+                                 connection.prepareStatement(balanceSQL)) {
+
+                        statement.setString(1, senderUpi);
+                        statement.setString(2, receiverUpi);
+
+                        try (ResultSet resultSet =
+                                     statement.executeQuery()) {
+
+                            while (resultSet.next()) {
+
+                                String upi =
+                                        resultSet.getString("upi_id");
+
+                                long balance =
+                                        resultSet.getLong("balance_paise");
+
+                                if (upi.equals(senderUpi)) {
+                                    senderBalance = balance;
+                                }
+
+                                if (upi.equals(receiverUpi)) {
+                                    receiverBalance = balance;
+                                }
+                            }
+                        }
+                    }
+
+                    if (senderBalance < 0 || receiverBalance < 0) {
+                        throw new IllegalArgumentException(
+                                "Sender or receiver wallet not found."
+                        );
+                    }
+
+                    if (senderBalance < amountPaise) {
+                        throw new InsufficientBalanceException(
+                                "Insufficient wallet balance."
+                        );
+                    }
+
+                    long newSenderBalance =
+                            senderBalance - amountPaise;
+
+                    long newReceiverBalance =
+                            Math.addExact(receiverBalance, amountPaise);
+
+                    // Update sender and receiver balances
+                    try (PreparedStatement statement =
+                                 connection.prepareStatement(updateSQL)) {
+
+                        statement.setLong(1, newSenderBalance);
+                        statement.setString(2, senderUpi);
+                        statement.executeUpdate();
+
+                        statement.setLong(1, newReceiverBalance);
+                        statement.setString(2, receiverUpi);
+                        statement.executeUpdate();
+                    }
+
+                    // Save transaction details
+                    try (PreparedStatement statement =
+                                 connection.prepareStatement(transactionSQL)) {
+
+                        statement.setString(
+                                1, transaction.getTransactionId()
+                        );
+
+                        statement.setString(2, senderUpi);
+                        statement.setString(3, receiverUpi);
+                        statement.setLong(4, amountPaise);
+                        statement.setString(5, "SUCCESS");
+
+                        statement.setTimestamp(
+                                6,
+                                Timestamp.valueOf(transaction.getTimestamp())
+                        );
+
+                        statement.executeUpdate();
+                    }
+
+                    // Commit all database changes together
+                    connection.commit();
+
+                } catch (Exception e) {
+
+                    connection.rollback();
+
+                    throw e;
+                }
+
+            } catch (SQLException e) {
+
+                throw new IllegalStateException(
+                        "Transfer could not be saved. Please retry.",
+                        e
+                );
+
+            }
+
+            // Update in-memory wallet objects after successful commit
             sender.debit(amountPaise);
             receiver.credit(amountPaise);
 
-            // Add transaction to history
             transactions.add(transaction);
-
-            try {
-
-                // Save transaction history
-                saveTransactionData();
-
-                // Save updated wallet balances
-                walletService.saveBalances();
-
-            } catch (RuntimeException e) {
-
-                // Roll back in-memory changes
-                receiver.debit(amountPaise);
-                sender.credit(amountPaise);
-                transactions.remove(transaction);
-
-                // Try restoring transaction file
-                try {
-                    saveTransactionData();
-                } catch (RuntimeException restoreError) {
-                    e.addSuppressed(restoreError);
-                }
-
-                throw new IllegalStateException(
-                        "Transfer could not be saved. "
-                                + "Please retry.",
-                        e
-                );
-            }
 
             return transaction;
         }
     }
 
-    // 2. Get transaction history for one UPI ID
-    public List<Transaction> getTransactionHistory(
-            String upiId
-    ) {
+    // 2. Get transaction history for a user
+    public List<Transaction> getTransactionHistory(String upiId) {
 
         if (upiId == null) {
             throw new IllegalArgumentException(
@@ -135,20 +219,16 @@ public class PaymentService {
             );
         }
 
-        String normalizedUpi =
-                upiId.trim().toLowerCase();
+        String normalizedUpi = upiId.trim().toLowerCase();
 
         synchronized (walletService.getBalanceLock()) {
 
-            List<Transaction> history =
-                    new ArrayList<>();
+            List<Transaction> history = new ArrayList<>();
 
             for (Transaction transaction : transactions) {
 
-                if (transaction.getSenderUpi()
-                        .equals(normalizedUpi)
-                        || transaction.getReceiverUpi()
-                        .equals(normalizedUpi)) {
+                if (transaction.getSenderUpi().equals(normalizedUpi)
+                        || transaction.getReceiverUpi().equals(normalizedUpi)) {
 
                     history.add(transaction);
                 }
@@ -166,84 +246,69 @@ public class PaymentService {
         }
     }
 
-    // 4. Save transactions to file
-    private void saveTransactionData() {
-
-        List<String> lines = new ArrayList<>();
-
-        for (Transaction transaction : transactions) {
-
-            String record =
-                    transaction.getTransactionId() + "|"
-                            + transaction.getSenderUpi() + "|"
-                            + transaction.getReceiverUpi() + "|"
-                            + transaction.getAmountPaise() + "|"
-                            + transaction.getStatus() + "|"
-                            + transaction.getTimestamp();
-
-            lines.add(record);
-        }
-
-        FileStorage.writeLines(
-                "transactions.txt",
-                lines
-        );
-    }
-
-    // 5. Load saved transactions from file
+    // 4. Load transaction history from MySQL
     private void loadTransactionData() {
+
+        String sql =
+                "SELECT transaction_id, sender_upi, receiver_upi, " +
+                        "amount_paise, status, transaction_time " +
+                        "FROM transactions";
 
         synchronized (walletService.getBalanceLock()) {
 
-            List<String> lines =
-                    FileStorage.readLines("transactions.txt");
+            try (Connection connection =
+                         DatabaseConnection.getConnection();
+                 PreparedStatement statement =
+                         connection.prepareStatement(sql);
+                 ResultSet resultSet = statement.executeQuery()) {
 
-            for (String line : lines) {
+                while (resultSet.next()) {
 
-                String[] parts = line.split("\\|", -1);
+                    String transactionId =
+                            resultSet.getString("transaction_id");
 
-                if (parts.length != 6) {
-                    throw new IllegalStateException(
-                            "Invalid saved transaction record."
+                    String senderUpi =
+                            resultSet.getString("sender_upi");
+
+                    String receiverUpi =
+                            resultSet.getString("receiver_upi");
+
+                    long amountPaise =
+                            resultSet.getLong("amount_paise");
+
+                    String status =
+                            resultSet.getString("status");
+
+                    Timestamp timestamp =
+                            resultSet.getTimestamp("transaction_time");
+
+                    if (amountPaise <= 0 || timestamp == null) {
+                        throw new IllegalStateException(
+                                "Invalid saved transaction data."
+                        );
+                    }
+
+                    LocalDateTime transactionTime =
+                            timestamp.toLocalDateTime();
+
+                    Transaction transaction = new Transaction(
+                            transactionId,
+                            senderUpi,
+                            receiverUpi,
+                            amountPaise,
+                            status,
+                            transactionTime
                     );
+
+                    transactions.add(transaction);
                 }
 
-                String transactionId = parts[0];
-                String senderUpi = parts[1];
-                String receiverUpi = parts[2];
-                String status = parts[4];
+            } catch (SQLException e) {
 
-                long amountPaise;
-                LocalDateTime timestamp;
-
-                try {
-                    amountPaise = Long.parseLong(parts[3]);
-                    timestamp = LocalDateTime.parse(parts[5]);
-
-                } catch (RuntimeException e) {
-                    throw new IllegalStateException(
-                            "Invalid saved transaction data.",
-                            e
-                    );
-                }
-
-                if (amountPaise <= 0) {
-                    throw new IllegalStateException(
-                            "Invalid saved transaction amount."
-                    );
-                }
-
-                // Restore ORIGINAL ID and timestamp
-                Transaction transaction = new Transaction(
-                        transactionId,
-                        senderUpi,
-                        receiverUpi,
-                        amountPaise,
-                        status,
-                        timestamp
+                throw new IllegalStateException(
+                        "Could not load transactions from MySQL.",
+                        e
                 );
-
-                transactions.add(transaction);
             }
         }
     }
