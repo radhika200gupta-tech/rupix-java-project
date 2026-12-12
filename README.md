@@ -1,808 +1,320 @@
-RUPIX — Freelancer Escrow & Digital Payment System
+# RUPIX — Java-Based UPI Payment, Merchant Settlement & Freelancer Escrow System
 
-A modular, multithreaded Java console application that combines UPI-style wallet payments, merchant settlements, and freelancer milestone-based escrow into a unified digital payment system.
+RUPIX is a modular, terminal-based Java application that simulates three connected financial workflows:
 
-RUPIX demonstrates Core Java, Object-Oriented Programming, Java Collections Framework, Multithreading, Synchronization, Exception Handling, File I/O, and transaction management through a practical financial application.
+- UPI-style wallet management and person-to-person payments.
+- Merchant payments and settlement processing.
+- Freelancer escrow and milestone-based payments.
 
-1. Problem Statement
+The project demonstrates Core Java, Object-Oriented Programming, Collections, Multithreading, Synchronization, Exception Handling, JDBC, and MySQL database integration.
 
-Digital payment systems involve multiple operations, including person-to-person transfers, merchant payments, settlement processing, and secure handling of project-based payments.
 
-Freelancers often face payment uncertainty because clients and service providers need a reliable mechanism to manage project funds and release payments after completing agreed milestones.
 
-Similarly, digital payment systems must handle concurrent transactions, maintain accurate wallet balances, calculate merchant deductions, and ensure that failed transactions do not result in incorrect balance updates.
+## 1. Project Objectives
 
-RUPIX addresses these requirements by integrating three interconnected modules:
+- Register users and manage their wallets.
+- Support UPI-style transfers between registered users.
+- Process merchant payments and calculate settlement deductions.
+- Manage freelancer projects through escrow and milestones.
+- Demonstrate concurrent payment operations and synchronization.
+- Store and retrieve application records using JDBC and MySQL.
+- Maintain consistency during database payment operations.
 
-UPI and Wallet Management
+## 2. Technology Stack
 
-Merchant Payment and Settlement
+| Technology | Purpose |
+|---|---|
+| Java | Application development |
+| JDBC | Java–database connectivity |
+| MySQL | Relational database |
+| MySQL Connector/J | JDBC driver |
+| Java Collections | Data organisation |
+| Java Multithreading | Concurrent payment execution |
+| IntelliJ IDEA | Development environment |
+| Git & GitHub | Version control and collaboration |
 
-Freelancer Escrow and Milestone Management
+## 3. Application Modules
 
-The application provides a terminal-based environment to demonstrate how these operations can be implemented using Core Java without requiring an external database or third-party libraries.
+### Module 1 — UPI and Wallet Management
 
-2. Project Objectives
+Responsible for user registration, wallet creation, balance management, and UPI-style transfers.
 
-UPI Wallet Management: Register users, create wallets, add money, and perform UPI-style transfers.
-
-Concurrent Transactions: Execute multiple payment operations using Java multithreading and synchronization.
-
-Merchant Payments: Support customer-to-merchant payments and merchant registration.
-
-Settlement Processing: Calculate Merchant Discount Rate (MDR) deductions and process merchant settlements.
-
-Freelancer Escrow: Create projects, deposit funds, and manage milestone-based payment releases.
-
-Transaction Integrity: Handle failed operations and maintain consistent wallet balances.
-
-Data Persistence: Store application records in text files and restore them when the application restarts.
-
-Academic Demonstration: Implement important Java programming concepts through an integrated financial application.
-
-3. Scope and Limitations
-
-Application Scope
-
-Terminal-based digital payment simulation.
-
-User and wallet registration.
-
-UPI-style person-to-person transfers.
-
-Merchant registration and payments.
-
-MDR calculation and settlement processing.
-
-Freelancer project funding and milestone releases.
-
-Concurrent payment execution.
-
-File-based data persistence.
-
-Transaction and escrow reporting.
-
-Limitations
-
-Does not connect to actual UPI infrastructure or banking networks.
-
-Does not process real financial transactions.
-
-Does not integrate with external payment gateways.
-
-Uses local text files instead of a relational database.
-
-Does not provide the transaction guarantees of a production database.
-
-Does not include a web-based interface.
-
-Important: RUPIX is an academic payment-system simulation. It demonstrates financial transaction workflows and concurrency concepts without handling real money.
-
-4. Technologies Used
-
-Technology
-
-Purpose
-
-Java
-
-Core application development
-
-Java OOP
-
-Encapsulation, inheritance, abstraction and modular design
-
-Java Collections
-
-ArrayList, HashMap, HashSet and Queue
-
-Java Concurrency
-
-Runnable, Thread and synchronization
-
-Java Exception Handling
-
-Custom exceptions and error management
-
-Java File I/O
-
-Reading and writing application records
-
-Git & GitHub
-
-Version control and team collaboration
-
-External libraries: None required. The application uses standard Java libraries.
-
-Database: No SQL/JDBC or external database is used.
-
-5. Application Architecture
-
-The application follows a modular package-based architecture.
-
-src/
-└── com/rupix/
-│
-├── Main.java
-│
-├── model/
-│   ├── User.java
-│   ├── Wallet.java
-│   ├── Transaction.java
-│   ├── Merchant.java
-│   ├── MerchantPayment.java
-│   ├── Settlement.java
-│   ├── EscrowProject.java
-│   └── Milestone.java
-│
-├── service/
-│   ├── WalletService.java
-│   ├── PaymentService.java
-│   ├── MerchantService.java
-│   ├── SettlementService.java
-│   ├── EscrowService.java
-│   └── MilestoneService.java
-│
-├── concurrency/
-│   ├── PaymentTask.java
-│   └── ConcurrencyDemo.java
-│
-├── settlement/
-│   └── SettlementQueue.java
-│
-├── escrow/
-│   └── EscrowStatus.java
-│
-├── exception/
-│   ├── InsufficientBalanceException.java
-│   ├── InvalidAmountException.java
-│   ├── InvalidMerchantException.java
-│   └── InvalidEscrowException.java
-│
-├── ui/
-│   ├── PaymentMenu.java
-│   ├── MerchantMenu.java
-│   └── EscrowMenu.java
-│
-└── util/
-├── FileStorage.java
-├── MerchantReport.java
-├── TransactionComparator.java
-├── EscrowReport.java
-└── InputValidator.java
-
-Total: 31 Java source files.
-
-Module Responsibilities
-
-Module
-
-Responsibility
-
-model
-
-User, wallet, transaction, merchant and escrow entities
-
-service
-
-Payment, wallet, merchant, settlement and escrow operations
-
-concurrency
-
-Concurrent payment execution
-
-settlement
-
-Pending merchant settlement management
-
-escrow
-
-Escrow status management
-
-exception
-
-Custom exception handling
-
-ui
-
-Terminal-based module menus
-
-util
-
-File persistence, validation and reports
-
-Main.java
-
-Application entry point and menu integration
-
-6. Core Application Modules
-
-Module 1 — UPI and Wallet Management
-
-Handles user registration, wallet creation, balance management, and UPI-style money transfers.
-
-Key classes:
-
-User.java
-
-Wallet.java
-
-Transaction.java
-
-WalletService.java
-
-PaymentService.java
-
-PaymentTask.java
-
-ConcurrencyDemo.java
-
-PaymentMenu.java
+Main classes:
+- `User.java`
+- `Wallet.java`
+- `Transaction.java`
+- `WalletService.java`
+- `PaymentService.java`
+- `PaymentTask.java`
+- `ConcurrencyDemo.java`
+- `PaymentMenu.java`
 
 Features:
+- User registration with unique UPI IDs.
+- Wallet creation and balance management.
+- Adding money to wallets.
+- UPI-style person-to-person transfers.
+- Transaction history.
+- Payment validation and exception handling.
+- Concurrent payment execution.
 
-Register users with unique UPI IDs.
+### Module 2 — Merchant Payment and Settlement
 
-Create wallets for registered users.
+Responsible for merchant registration, customer payments, MDR calculation, and settlement processing.
 
-Add money to wallets.
-
-Check wallet balances.
-
-Transfer money between users.
-
-Record successful transactions.
-
-Handle insufficient balance and invalid amounts.
-
-Execute concurrent payment operations.
-
-Shared responsibility: Member 1 maintains FileStorage.java and the common wallet/payment services used by the other modules.
-
-Module 2 — Merchant Payment and Settlement
-
-Handles merchant registration, customer merchant payments, MDR deductions, and settlement processing.
-
-Key classes:
-
-Merchant.java
-
-MerchantPayment.java
-
-Settlement.java
-
-MerchantService.java
-
-SettlementService.java
-
-SettlementQueue.java
-
-MerchantMenu.java
-
-MerchantReport.java
-
-TransactionComparator.java
+Main classes include:
+- `Merchant.java`
+- `MerchantPayment.java`
+- `Settlement.java`
+- `MerchantService.java`
+- `SettlementService.java`
+- `MerchantMenu.java`
 
 Features:
+- Merchant registration.
+- Customer-to-merchant payments.
+- Merchant Discount Rate (MDR) calculation.
+- Settlement amount calculation.
+- Settlement processing and records.
 
-Register merchants with unique UPI IDs.
+**Settlement calculation**
 
-Process customer-to-merchant payments.
+MDR = Payment Amount × (MDR Rate / 100)
 
-Calculate MDR deductions.
+Settlement Amount = Payment Amount − MDR
 
-Calculate merchant settlement amounts.
+### Module 3 — Freelancer Escrow and Milestone Management
 
-Maintain pending settlement records.
+Responsible for project funding and milestone-based payment releases.
 
-Process settlements.
-
-Generate merchant transaction reports.
-
-Sort transaction records.
-
-Settlement calculation:
-
-[
-\text{MDR} = \text{Payment Amount} \times \frac{\text{MDR Rate}}{100}
-]
-
-[
-\text{Settlement Amount} = \text{Payment Amount} - \text{MDR}
-]
-
-Module 3 — Freelancer Escrow and Milestone Management
-
-Handles project-based payments through an escrow mechanism.
-
-Key classes:
-
-EscrowProject.java
-
-Milestone.java
-
-EscrowService.java
-
-MilestoneService.java
-
-EscrowMenu.java
-
-EscrowStatus.java
-
-EscrowReport.java
-
-InvalidEscrowException.java
-
-InputValidator.java
-
-Main.java
+Main classes include:
+- `EscrowProject.java`
+- `Milestone.java`
+- `EscrowService.java`
+- `MilestoneService.java`
+- `EscrowMenu.java`
 
 Features:
+- Freelancer project creation.
+- Escrow funding.
+- Milestone creation and tracking.
+- Milestone approval.
+- Payment release.
+- Escrow status management.
 
-Create freelancer projects.
+## 4. Database Architecture
 
-Associate clients and freelancers with projects.
+RUPIX uses MySQL for persistent application data through JDBC.
 
-Fund projects through escrow.
+The database schema is available at:
 
-Divide projects into milestones.
+`database/rupix_db.sql`
 
-Track milestone completion and approval.
+The schema contains eight tables:
 
-Release milestone payments.
+| Table | Purpose |
+|---|---|
+| `users` | Registered users |
+| `wallets` | User wallet balances |
+| `transactions` | Payment transaction records |
+| `merchants` | Merchant information |
+| `merchant_payments` | Customer-to-merchant payments |
+| `settlements` | Merchant settlement records |
+| `escrow_projects` | Freelancer escrow projects |
+| `milestones` | Project milestone information |
 
-Maintain escrow status.
+The database uses relational constraints and InnoDB tables to support transactional operations.
 
-Generate escrow reports.
+### JDBC Connection
 
-Basic workflow:
+The application connects to MySQL using:
 
-Client creates a freelancer project.
+`src/com/rupix/database/DatabaseConnection.java`
 
-Client deposits the required project amount.
+The connection configuration uses:
+- JDBC URL
+- Database username
+- `DB_PASSWORD` environment variable
 
-Project funds are held in escrow.
+The database password should not be hardcoded or committed to GitHub.
 
-Freelancer completes a milestone.
+## 5. Setup and Installation
 
-Client approves the milestone.
+### Prerequisites
 
-The corresponding payment is released.
+- Java Development Kit (JDK)
+- IntelliJ IDEA or another Java IDE
+- MySQL Server
+- MySQL Workbench (recommended)
+- MySQL Connector/J JDBC driver
+- Git
 
-The escrow status is updated.
+### Step 1 — Clone the repository
 
-7. Multithreading and Concurrency
+```bash
+git clone https://github.com/radhika200gupta-tech/rupix-java-project.git
+cd rupix-java-project
+```
+
+### Step 2 — Create the database
+
+Open MySQL Workbench and execute:
+
+```sql
+CREATE DATABASE rupix_db;
+```
+
+Select the `rupix_db` schema, open `database/rupix_db.sql`, and execute the schema script.
+
+**Important:** The SQL script contains table-drop statements. Do not execute it against a database containing data you want to preserve.
+
+### Step 3 — Configure MySQL credentials
+
+Create a dedicated MySQL user for the application, or use an existing development account.
+
+Grant access to the RUPIX database:
+
+```sql
+GRANT ALL PRIVILEGES
+ON rupix_db.*
+TO 'rupix_user'@'localhost';
+
+FLUSH PRIVILEGES;
+```
+
+If the account does not exist, create it first and choose your own password. Never share or commit that password.
+
+### Step 4 — Add MySQL Connector/J
+
+Download MySQL Connector/J from the official MySQL website.
+
+In IntelliJ IDEA:
+
+1. Open Project Structure.
+2. Select Modules.
+3. Open Dependencies.
+4. Add the downloaded Connector/J JAR.
+5. Apply the changes.
+
+The local `lib/` directory is ignored by Git, so each developer must configure the JDBC driver on their own machine.
+
+### Step 5 — Configure DatabaseConnection.java
+
+Check the JDBC URL and username against your local MySQL setup.
+
+Example:
+
+```java
+private static final String URL =
+        "jdbc:mysql://localhost:3306/rupix_db";
+
+private static final String USER = "rupix_user";
+
+private static final String PASSWORD =
+        System.getenv("DB_PASSWORD");
+```
+
+### Step 6 — Set the database password
+
+In IntelliJ IDEA:
+
+1. Open Run → Edit Configurations.
+2. Select the RUPIX application configuration.
+3. Add an environment variable named `DB_PASSWORD`.
+4. Enter your local MySQL password as its value.
+5. Save the configuration.
+
+Do not commit passwords, `.env` files, or personal database configuration.
+
+### Step 7 — Run the application
+
+Run `src/com/rupix/Main.java` from IntelliJ IDEA.
+
+## 6. JDBC and Transaction Management
+
+The application uses JDBC to interact with MySQL.
+
+Key JDBC concepts include:
+
+- `Connection` for database connectivity.
+- `PreparedStatement` for parameterised SQL queries.
+- `ResultSet` for retrieving query results.
+- `executeQuery()` for reading records.
+- `executeUpdate()` for insert, update, and delete operations.
+- Commit and rollback for transactional operations.
+
+Payment operations use database transactions to coordinate related balance updates and transaction records.
+
+## 7. Multithreading and Synchronization
 
 RUPIX demonstrates concurrent payment execution using Java threads.
 
-Key Components
+Key components:
 
-PaymentTask
+- `PaymentTask` implements `Runnable`.
+- `ConcurrencyDemo` starts multiple payment threads.
+- `PaymentService` coordinates payment operations.
+- Synchronization helps protect shared wallet operations.
+- Database transactions and row locking help protect concurrent database updates.
 
-Implements the Runnable interface.
+The demonstration illustrates why concurrent payment systems must prevent invalid balance changes.
 
-Represents an individual payment operation.
+## 8. Exception Handling and Validation
 
-Executes payment logic through the shared payment service.
+The application uses exception handling to manage invalid operations, including:
 
-ConcurrencyDemo
+- Insufficient wallet balance.
+- Invalid payment amounts.
+- Invalid merchant operations.
+- Invalid escrow operations.
 
-Creates multiple payment threads.
+Input validation and database error handling help prevent unsuccessful operations from being treated as successful transactions.
 
-Starts concurrent payment operations.
+## 9. Team Structure
 
-Demonstrates synchronization during wallet balance updates.
+RUPIX is developed collaboratively by a three-member team.
 
-Uses join() to wait for the payment threads to complete.
+| Member | Responsibility |
+|---|---|
+| Member 1 | UPI, Wallet and Payment |
+| Member 2 | Merchant Payments and Settlements |
+| Member 3 | Freelancer Escrow and Milestones |
 
-Synchronization
+Shared services and database integration are coordinated across the modules.
 
-The shared payment service coordinates wallet balance updates to prevent concurrent transactions from incorrectly modifying the same wallet balance.
+## 10. Testing
 
-For example, if two payment threads attempt to debit a wallet containing ₹1,000:
+The application should be tested for:
 
-Thread 1 attempts to transfer ₹700.
+- User and merchant registration.
+- Wallet creation and balance updates.
+- Successful and unsuccessful transfers.
+- Insufficient balance and invalid amounts.
+- Concurrent payment execution.
+- Merchant payment and settlement calculations.
+- Escrow funding and milestone releases.
+- Database persistence after application restart.
+- Consistency between wallet balances and transaction records.
 
-Thread 2 attempts to transfer ₹500.
+## 11. Limitations
 
-Only one transaction can successfully debit the wallet.
+- RUPIX is a terminal-based academic simulation.
+- It does not process real financial transactions.
+- It does not connect to actual UPI or banking infrastructure.
+- It does not integrate with external payment gateways.
+- Each developer uses a local MySQL database during development unless a shared environment is separately configured.
 
-The other transaction fails due to insufficient balance.
+## 12. Future Enhancements
 
-This demonstrates the importance of synchronization and thread safety in financial applications.
+- Improved transaction reporting and filtering.
+- Enhanced settlement reconciliation.
+- Additional concurrency demonstrations.
+- Improved authentication and access control.
+- Graphical user interface.
+- Further database testing and recovery mechanisms.
 
-8. File Persistence and Data Management
+## 13. Conclusion
 
-RUPIX uses Java File I/O to maintain application records between executions.
+RUPIX integrates wallet payments, merchant settlements, and freelancer escrow into one modular Java application.
 
-The shared FileStorage.java class provides common file-handling operations.
-
-FileStorage Responsibilities
-
-Read existing records.
-
-Write updated records.
-
-Append new records.
-
-Support persistence across application restarts.
-
-Core Methods
-
-public List<String> readRecords(String fileName);
-
-public void writeRecords(
-String fileName,
-List<String> records
-);
-
-public void appendRecord(
-String fileName,
-String record
-);
-
-Data Files
-
-The application maintains eight text data files.
-
-Data File
-
-Information Stored
-
-users.txt
-
-User IDs, names and UPI IDs
-
-wallets.txt
-
-Wallet IDs and balances
-
-transactions.txt
-
-Sender, receiver, amount and status
-
-merchants.txt
-
-Merchant information
-
-merchant_payments.txt
-
-Customer merchant payments
-
-settlements.txt
-
-Settlement amounts and statuses
-
-escrow_projects.txt
-
-Project and funding information
-
-milestones.txt
-
-Milestone amounts and statuses
-
-Application Persistence Workflow
-
-When RUPIX starts:
-
-Main.java starts the application.
-
-FileStorage.java reads saved records.
-
-Services load records into Java collections.
-
-The application becomes ready for user operations.
-
-When a transaction succeeds:
-
-The service updates the in-memory objects.
-
-Updated records are saved using FileStorage.
-
-The data remains available after application restart.
-
-Concurrency consideration: Wallet balance updates and their corresponding persistence operations must be coordinated under the same service-level synchronization. Snapshot saving should use a temporary file followed by replacement to reduce the risk of partially written files.
-
-File-based persistence does not provide the same atomicity and recovery guarantees as a database transaction.
-
-9. Java Collections Framework
-
-RUPIX demonstrates multiple Java collection types.
-
-Collection
-
-Application Usage
-
-ArrayList
-
-Maintaining transaction and project records
-
-HashMap
-
-Mapping UPI IDs and wallet IDs to objects
-
-HashSet
-
-Tracking unique identifiers
-
-Queue
-
-Managing pending merchant settlements
-
-These collections support efficient data organisation and retrieval across the three modules.
-
-10. Exception Handling and Validation
-
-The application uses custom exceptions to handle invalid operations.
-
-Exception
-
-Responsibility
-
-InsufficientBalanceException
-
-Handles insufficient wallet funds
-
-InvalidAmountException
-
-Handles invalid payment amounts
-
-InvalidMerchantException
-
-Handles invalid merchant operations
-
-InvalidEscrowException
-
-Handles invalid escrow operations
-
-InputValidator.java provides common input validation functionality.
-
-Exception handling helps prevent invalid operations from silently corrupting application state.
-
-11. Application Workflow
-
-RUPIX integrates three functional modules through a single terminal application.
-
-                 RUPIX
-                   |
-              Main.java
-                   |
-        ┌──────────┼──────────┐
-        |          |          |
-     UPI &      Merchant    Freelancer
-     Wallet    Settlement    Escrow
-        |          |          |
-Payment     Merchant     Milestone
-Service     Service       Service
-|          |          |
-└──────────┼──────────┘
-|
-FileStorage
-|
-Text Data Files
-
-All modules share the same persistence layer.
-
-The wallet and payment services remain centrally managed by Member 1 to prevent duplicate balance-management implementations.
-
-12. Team Distribution
-
-RUPIX is developed by a three-member team.
-
-Team Member
-
-Functional Area
-
-Assigned Modules
-
-Member 1
-
-UPI and Wallet
-
-User, Wallet, Transaction, WalletService, PaymentService, Concurrency, PaymentMenu and exceptions
-
-Member 2
-
-Merchant Settlement
-
-Merchant models, services, settlement queue, reports and merchant menu
-
-Member 3
-
-Freelancer Escrow
-
-Escrow models, services, milestone management, validation, reports and Main.java
-
-Shared File Ownership
-
-File
-
-Owner
-
-Responsibility
-
-FileStorage.java
-
-Member 1
-
-Shared file persistence
-
-WalletService.java
-
-Member 1
-
-Central wallet management
-
-PaymentService.java
-
-Member 1
-
-Central money transfer operations
-
-Main.java
-
-Member 3
-
-Application integration
-
-README.md
-
-Member 1 coordinates
-
-Project documentation
-
-.gitignore
-
-Member 1
-
-Excludes generated and IDE files
-
-Only Member 1 should modify the shared wallet and payment services. Only Member 3 should modify Main.java.
-
-13. GitHub Collaboration Workflow
-
-The project follows a three-branch development strategy.
-
-Branch
-
-Owner
-
-Module
-
-main
-
-Shared
-
-Integrated application
-
-feature/payments
-
-Member 1
-
-UPI and Wallet
-
-feature/settlements
-
-Member 2
-
-Merchant Settlement
-
-feature/escrow
-
-Member 3
-
-Freelancer Escrow
-
-Integration Order
-
-Member 1 completes and merges the payment module.
-
-Member 2 updates their branch and merges the settlement module.
-
-Member 3 updates their branch and merges the escrow module.
-
-Member 3 integrates all three menus through Main.java.
-
-All members test the integrated application.
-
-Every member should work only on their assigned files to reduce merge conflicts.
-
-14. Testing and Verification
-
-The application should be tested across all three modules.
-
-UPI and Wallet Testing
-
-User registration.
-
-Unique UPI ID validation.
-
-Wallet creation.
-
-Adding money.
-
-Successful transfers.
-
-Insufficient balance.
-
-Invalid payment amounts.
-
-Concurrent payment execution.
-
-Merchant Settlement Testing
-
-Merchant registration.
-
-Customer merchant payments.
-
-MDR calculation.
-
-Settlement amount calculation.
-
-Pending settlement queue.
-
-Settlement processing.
-
-Freelancer Escrow Testing
-
-Project creation.
-
-Escrow funding.
-
-Milestone creation.
-
-Milestone approval.
-
-Payment release.
-
-Invalid project and milestone operations.
-
-Persistence Testing
-
-Save records successfully.
-
-Restart the application.
-
-Restore previously saved records.
-
-Verify wallet balances and transaction histories.
-
-Check consistency between related data files.
-
-Integration Testing
-
-All three menus accessible through Main.java.
-
-Shared wallet and payment services used across modules.
-
-No duplicate wallet services.
-
-Correct transaction and settlement records.
-
-15. Future Enhancements
-
-Database integration using JDBC and MySQL.
-
-Graphical user interface.
-
-Enhanced transaction history and filtering.
-
-Improved settlement reconciliation.
-
-More advanced transaction recovery.
-
-Authentication and role-based access.
-
-Integration with actual payment gateway APIs in a future production-oriented version.
-
-These enhancements are outside the current project scope.
-
-16. Conclusion
-
-RUPIX demonstrates how multiple financial workflows can be integrated into a single Java application using Object-Oriented Programming and software engineering principles.
-
-By combining UPI-style wallet transfers, merchant settlement processing, freelancer escrow management, multithreading, synchronization, Java Collections, custom exception handling, and file persistence, the project provides a practical demonstration of Core Java concepts.
-
-The modular three-member architecture promotes clear responsibility, shared service management, and collaborative development.
-
-RUPIX — One system. Three payment workflows. Built with Core Java.
+By combining Core Java, JDBC, MySQL, Object-Oriented Programming, Collections, Multithreading, Synchronization, and exception handling, the project demonstrates practical software development concepts through a financial-system simulation.

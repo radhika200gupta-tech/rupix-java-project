@@ -16,3 +16,6 @@ config.properties
 
 # Local application data
 data/
+
+# Local JDBC driver
+lib/
