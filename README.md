@@ -111,7 +111,67 @@ flowchart TD
 - **Data Persistence:** JDBC connects application operations with MySQL.
 - **Consistency:** Database transactions help maintain reliable payment operations.
 
-- 
+## Project Directory Structure
+
+The project follows a modular Java package structure to keep application components organized and maintainable.
+
+```text
+rupix-java-project/
+│
+├── src/
+│   └── com/
+│       └── rupix/
+│           ├── Main.java
+│           │
+│           ├── model/
+│           │   ├── User.java
+│           │   ├── Wallet.java
+│           │   ├── Transaction.java
+│           │   ├── Merchant.java
+│           │   ├── MerchantPayment.java
+│           │   ├── Settlement.java
+│           │   ├── EscrowProject.java
+│           │   └── Milestone.java
+│           │
+│           ├── service/
+│           │   ├── WalletService.java
+│           │   ├── PaymentService.java
+│           │   ├── MerchantService.java
+│           │   ├── SettlementService.java
+│           │   ├── EscrowService.java
+│           │   └── MilestoneService.java
+│           │
+│           └── database/
+│               └── DatabaseConnection.java
+│
+├── database/
+│   └── rupix_db.sql
+│
+├── lib/
+│
+└── README.md
+```
+
+### Package Responsibilities
+
+| Component | Responsibility |
+|---|---|
+| `Main.java` | Application entry point |
+| Model | Represents application entities and their data |
+| Service | Implements business logic and payment operations |
+| Database | Manages JDBC connectivity |
+| `database/` | Contains the MySQL schema script |
+| `lib/` | Holds locally configured dependencies |
+
+### Design Benefits
+
+- Improves code organization.
+- Separates business logic from user interaction.
+- Makes individual modules easier to maintain.
+- Supports collaboration between team members.
+- Simplifies debugging and future enhancements.
+
+  
 ### Module 2 — Merchant Payment and Settlement
 
 Responsible for merchant registration, customer payments, MDR calculation, and settlement processing.
