@@ -427,6 +427,33 @@ The application should be tested for:
 - Graphical user interface.
 - Further database testing and recovery mechanisms.
 
+  ## Java Concepts and Their Implementation
+
+RUPIX applies fundamental Java programming concepts across its financial modules.
+
+| Java Concept | Implementation in RUPIX |
+|---|---|
+| Object-Oriented Programming | Model classes such as User, Wallet, Merchant and EscrowProject |
+| Encapsulation | Private data members and controlled access through methods |
+| Collections Framework | Managing and organising application data |
+| Exception Handling | Handling invalid payments and insufficient balances |
+| Multithreading | Executing concurrent payment tasks |
+| Runnable Interface | Implemented by PaymentTask |
+| Synchronization | Protecting shared wallet operations |
+| JDBC | Connecting Java application logic with MySQL |
+| PreparedStatement | Executing parameterised SQL operations |
+| ResultSet | Processing retrieved database records |
+| SQL Transactions | Maintaining consistency through commit and rollback |
+| File Handling | Reading and writing application files where implemented |
+| Lambda Expressions | Functional programming demonstrations where implemented |
+| Stream API | Processing collections where implemented |
+
+### Integration of Concepts
+
+These concepts work together to support the application's financial workflows. Object-oriented design organises entities and business logic, collections help manage application data, multithreading demonstrates concurrent execution, and JDBC connects the application with persistent MySQL storage.
+
+Exception handling and database transactions help manage unsuccessful operations and maintain data consistency.
+
 ## 13. Conclusion
 
 RUPIX integrates wallet payments, merchant settlements, and freelancer escrow into one modular Java application.
