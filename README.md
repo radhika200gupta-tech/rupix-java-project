@@ -58,6 +58,60 @@ Features:
 - Payment validation and exception handling.
 - Concurrent payment execution.
 
+## 4. System Architecture and Application Workflow
+
+RUPIX follows a modular, service-oriented structure that separates user interaction, business logic, and database operations.
+
+### High-Level Architecture
+
+```mermaid
+flowchart TD
+    A[Main Application] --> B[Terminal Menus]
+
+    B --> C[UPI and Wallet Module]
+    B --> D[Merchant Settlement Module]
+    B --> E[Freelancer Escrow Module]
+
+    C --> F[Service Layer]
+    D --> F
+    E --> F
+
+    F --> G[JDBC Database Layer]
+    G --> H[(MySQL Database)]
+```
+
+### Application Workflows
+
+**1. UPI Wallet Workflow**
+- Register a user and create a wallet.
+- Add money to the wallet.
+- Validate the payment amount and available balance.
+- Process transfers between registered users.
+- Record transaction details in the database.
+
+**2. Merchant Settlement Workflow**
+- Register a merchant.
+- Process customer-to-merchant payments.
+- Calculate the applicable Merchant Discount Rate (MDR).
+- Determine the final settlement amount.
+- Maintain settlement records.
+
+**3. Freelancer Escrow Workflow**
+- Create a freelancer project.
+- Fund the project through escrow.
+- Divide the project into milestones.
+- Track milestone completion and approval.
+- Release the corresponding payment after approval.
+
+### Architectural Design Principles
+
+- **Modularity:** Each financial workflow has its own module.
+- **Encapsulation:** Business operations are handled through service classes.
+- **Separation of Concerns:** Menus, services, models, and database operations have separate responsibilities.
+- **Data Persistence:** JDBC connects application operations with MySQL.
+- **Consistency:** Database transactions help maintain reliable payment operations.
+
+- 
 ### Module 2 — Merchant Payment and Settlement
 
 Responsible for merchant registration, customer payments, MDR calculation, and settlement processing.
