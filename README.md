@@ -454,6 +454,55 @@ These concepts work together to support the application's financial workflows. O
 
 Exception handling and database transactions help manage unsuccessful operations and maintain data consistency.
 
+## Database Design and Entity Relationships
+
+RUPIX uses a relational MySQL database to maintain structured information across its three financial modules.
+
+### Database Entities
+
+The database consists of eight primary tables:
+
+| Entity | Description |
+|---|---|
+| Users | Stores registered user information |
+| Wallets | Maintains wallet details and balances |
+| Transactions | Records UPI payment activities |
+| Merchants | Stores merchant information |
+| Merchant Payments | Maintains customer-to-merchant payment records |
+| Settlements | Stores merchant settlement details |
+| Escrow Projects | Maintains freelancer project and funding information |
+| Milestones | Tracks individual project milestones |
+
+### Relationship Overview
+
+- A user is associated with a wallet.
+- Wallet transactions maintain payment history.
+- Merchant payments are associated with registered merchants.
+- Settlement records maintain merchant payment deductions and payouts.
+- Escrow projects contain milestone information.
+- Milestones track the progress of individual escrow projects.
+
+### Database Integrity
+
+RUPIX uses relational database concepts to maintain data consistency:
+
+- Primary keys uniquely identify records.
+- Foreign keys establish relationships between related tables.
+- Constraints help enforce data validity.
+- InnoDB supports transactional database operations.
+- JDBC provides connectivity between Java services and MySQL.
+
+### Database Transaction Management
+
+Payment-related database operations use transaction management to coordinate related updates.
+
+The main JDBC transaction operations include:
+
+- `setAutoCommit(false)` — disables automatic transaction commits.
+- `commit()` — permanently saves successful changes.
+- `rollback()` — reverses uncommitted changes after failure.
+
+These mechanisms help maintain consistency across related financial database operations.
 ## 13. Conclusion
 
 RUPIX integrates wallet payments, merchant settlements, and freelancer escrow into one modular Java application.
